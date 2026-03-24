@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kisan AI — Smart Farming Starts Here</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ─── RESET & BASE ─── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --primary: #00ff88;
+    --secondary: #0f172a;
+    --accent: #00ffd5;
+    --muted: #334155;
+    --glass: rgba(255,255,255,0.05);
+    --border: rgba(255,255,255,0.1);
+    --glow: 0 0 20px rgba(0,255,136,0.4);
+    --font-head: 'Syne', sans-serif;
+    --font-mono: 'Space Mono', monospace;
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--secondary);
+    color: #e2e8f0;
+    font-family: var(--font-mono);
+    overflow-x: hidden;
+    cursor: none;
+  }
+  ::selection { background: var(--primary); color: var(--secondary); }
+
+  /* ─── CUSTOM CURSOR ─── */
+  #cursor {
+    width: 12px; height: 12px;
+    background: var(--primary);
+    border-radius: 50%;
+    position: fixed; top: 0; left: 0;
+    pointer-events: none; z-index: 9999;
+    transform: translate(-50%,-50%);
+    transition: transform 0.1s ease, width 0.2s, height 0.2s, background 0.2s;
+    box-shadow: var(--glow);
+  }
+  #cursor-ring {
+    width: 36px; height: 36px;
+    border: 1px solid rgba(0,255,136,0.5);
+    border-radius: 50%;
+    position: fixed; top: 0; left: 0;
+    pointer-events: none; z-index: 9998;
+    transform: translate(-50%,-50%);
+    transition: transform 0.15s ease;
+  }
+  body:has(a:hover) #cursor,
+  body:has(button:hover) #cursor { width: 24px; height: 24px; }
+
+  /* ─── SCROLLBAR ─── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--secondary); }
+  ::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+
+  /* ─── CANVAS BG ─── */
+  #bg-canvas {
+    position: fixed; inset: 0; z-index: 0;
+    pointer-events: none;
+  }
+
+  /* ─── NAV ─── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    padding: 1rem 2rem;
+  }
+  .nav-inner {
+    max-width: 1200px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(15,23,42,0.85);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0.75rem 2rem;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 0.5rem;
+    font-family: var(--font-head);
+    font-weight: 800; font-size: 1.2rem;
+    color: var(--primary);
+    text-shadow: var(--glow);
+    text-decoration: none;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: var(--primary);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--secondary); font-weight: 900; font-size: 1rem;
+    box-shadow: var(--glow);
+  }
+  .nav-links { display: flex; gap: 2rem; list-style: none; }
+  .nav-links a {
+    text-decoration: none; color: #94a3b8;
+    font-size: 0.75rem; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--primary); }
+  .nav-cta {
+    background: var(--primary); color: var(--secondary);
+    border: none; padding: 0.5rem 1.5rem;
+    border-radius: 999px; font-family: var(--font-mono);
+    font-weight: 700; font-size: 0.75rem;
+    cursor: none; transition: all 0.2s;
+    letter-spacing: 0.05em;
+  }
+  .nav-cta:hover { transform: scale(1.05); box-shadow: var(--glow); }
+
+  /* ─── HERO ─── */
+  #hero {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    text-align: center; padding: 8rem 2rem 4rem;
+    position: relative; z-index: 1;
+  }
+  .hero-badge {
+    display: inline-block;
+    padding: 0.35rem 1rem;
+    border-radius: 999px;
+    background: rgba(0,255,136,0.08);
+    border: 1px solid rgba(0,255,136,0.25);
+    color: var(--primary); font-size: 0.7rem;
+    font-weight: 700; letter-spacing: 0.15em;
+    text-transform: uppercase; margin-bottom: 1.5rem;
+    animation: fadeUp 0.8s ease both;
+  }
+  .hero-title {
+    font-family: var(--font-head);
+    font-size: clamp(3.5rem, 10vw, 7.5rem);
+    font-weight: 800;
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+    margin-bottom: 1.5rem;
+    animation: fadeUp 0.8s 0.1s ease both;
+  }
+  .hero-title .accent {
+    color: var(--primary);
+    font-style: italic;
+    text-shadow: 0 0 40px rgba(0,255,136,0.4);
+  }
+  .hero-sub {
+    max-width: 560px; margin: 0 auto 2.5rem;
+    color: #64748b; font-size: 1rem; line-height: 1.7;
+    animation: fadeUp 0.8s 0.2s ease both;
+  }
+  .hero-btns {
+    display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;
+    animation: fadeUp 0.8s 0.3s ease both;
+  }
+  .btn-primary {
+    background: var(--primary); color: var(--secondary);
+    padding: 0.85rem 2rem; border-radius: 999px;
+    font-family: var(--font-mono); font-weight: 700;
+    font-size: 0.85rem; border: none; cursor: none;
+    transition: all 0.25s; display: flex; align-items: center; gap: 0.5rem;
+    letter-spacing: 0.05em;
+  }
+  .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 0 30px rgba(0,255,136,0.5); }
+  .btn-outline {
+    background: transparent; color: var(--primary);
+    padding: 0.85rem 2rem; border-radius: 999px;
+    font-family: var(--font-mono); font-weight: 700;
+    font-size: 0.85rem; border: 2px solid var(--primary); cursor: none;
+    transition: all 0.25s; display: flex; align-items: center; gap: 0.5rem;
+    letter-spacing: 0.05em;
+  }
+  .btn-outline:hover { background: var(--primary); color: var(--secondary); transform: translateY(-3px); }
+
+  /* ─── SECTION COMMONS ─── */
+  section { padding: 6rem 2rem; position: relative; z-index: 1; }
+  .container { max-width: 1200px; margin: 0 auto; }
+  .section-tag {
+    font-size: 0.7rem; font-weight: 700;
+    color: var(--primary); letter-spacing: 0.2em;
+    text-transform: uppercase; margin-bottom: 1rem;
+    display: block;
+  }
+  .section-title {
+    font-family: var(--font-head);
+    font-size: clamp(2.5rem, 5vw, 4.5rem);
+    font-weight: 800; line-height: 0.95;
+    letter-spacing: -0.02em; margin-bottom: 1rem;
+  }
+  .section-title .accent { color: var(--primary); font-style: italic; }
+  .section-sub { color: #64748b; max-width: 480px; line-height: 1.7; font-size: 0.95rem; }
+  .section-head { margin-bottom: 4rem; }
+
+  /* ─── GLASS CARD ─── */
+  .glass-card {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    backdrop-filter: blur(12px);
+    transition: all 0.3s ease;
+  }
+  .glass-card:hover {
+    background: rgba(255,255,255,0.08);
+    border-color: rgba(0,255,136,0.35);
+    transform: translateY(-6px);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.3), 0 0 20px rgba(0,255,136,0.08);
+  }
+
+  /* ─── FEATURES GRID ─── */
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1.5rem;
+  }
+  .feature-card {
+    padding: 2.5rem 2rem;
+    cursor: none; position: relative; overflow: hidden;
+  }
+  .feature-card::before {
+    content: '';
+    position: absolute; top: -50px; right: -50px;
+    width: 100px; height: 100px;
+    border-radius: 50%; filter: blur(40px);
+    opacity: 0.15; transition: opacity 0.3s;
+  }
+  .feature-card:hover::before { opacity: 0.35; }
+  .fc-doctor::before { background: #00ff88; }
+  .fc-planner::before { background: #60a5fa; }
+  .fc-mandi::before { background: #fbbf24; }
+  .fc-rental::before { background: #c084fc; }
+
+  .feature-icon {
+    width: 52px; height: 52px; border-radius: 14px;
+    background: rgba(255,255,255,0.06);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 1.5rem;
+    transition: background 0.3s;
+  }
+  .feature-card:hover .feature-icon { background: rgba(0,255,136,0.15); }
+  .feature-icon svg { width: 24px; height: 24px; color: var(--primary); }
+  .feature-card h3 {
+    font-family: var(--font-head);
+    font-size: 1.15rem; font-weight: 700;
+    margin-bottom: 0.75rem; transition: color 0.3s;
+  }
+  .feature-card:hover h3 { color: var(--primary); }
+  .feature-card p { color: #64748b; font-size: 0.85rem; line-height: 1.7; }
+  .feature-cta {
+    margin-top: 1.5rem; font-size: 0.7rem; font-weight: 700;
+    color: var(--primary); letter-spacing: 0.1em;
+    text-transform: uppercase; opacity: 0;
+    transition: opacity 0.3s; display: flex; align-items: center; gap: 0.5rem;
+  }
+  .feature-card:hover .feature-cta { opacity: 1; }
+
+  /* ─── DASHBOARD ─── */
+  #dashboard { background: rgba(15,23,42,0.6); }
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: auto auto;
+    gap: 1.5rem;
+  }
+  .dash-main { grid-column: 1 / 3; padding: 2rem; }
+  .dash-side { grid-column: 3; display: flex; flex-direction: column; gap: 1.5rem; }
+  .stat-card { padding: 1.5rem; display: flex; align-items: center; justify-content: space-between; }
+  .stat-label { font-size: 0.65rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 0.35rem; }
+  .stat-value { font-family: var(--font-head); font-size: 2rem; font-weight: 800; }
+  .stat-value span { font-size: 0.85rem; color: var(--primary); margin-left: 4px; }
+  .stat-icon {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: rgba(0,255,136,0.1);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .stat-icon svg { width: 20px; height: 20px; color: var(--primary); }
+  .weather-card { padding: 1.5rem; flex: 1; }
+  .weather-title { font-family: var(--font-head); font-size: 1rem; font-weight: 700; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem; }
+  .weather-title svg { width: 18px; height: 18px; color: var(--primary); }
+  .weather-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1rem; }
+  .weather-item {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.05);
+    border-radius: 12px; padding: 0.75rem;
+  }
+  .weather-item .wlabel { font-size: 0.65rem; color: #64748b; display: flex; align-items: center; gap: 0.35rem; margin-bottom: 0.25rem; }
+  .weather-item .wlabel svg { width: 12px; height: 12px; }
+  .weather-item .wval { font-weight: 700; font-size: 1rem; }
+  .ai-rec {
+    background: rgba(0,255,136,0.05);
+    border: 1px solid rgba(0,255,136,0.12);
+    border-radius: 12px; padding: 0.75rem;
+  }
+  .ai-rec .rec-label { font-size: 0.6rem; color: var(--primary); font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.25rem; }
+  .ai-rec p { font-size: 0.8rem; color: #94a3b8; }
+  .ai-rec span { color: var(--primary); font-weight: 700; }
+
+  /* Chart */
+  .chart-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; }
+  .chart-header h3 { font-family: var(--font-head); font-size: 1.15rem; font-weight: 700; }
+  .chart-tags { display: flex; gap: 0.5rem; }
+  .chip {
+    padding: 0.25rem 0.75rem;
+    background: rgba(0,255,136,0.08);
+    border: 1px solid rgba(0,255,136,0.2);
+    border-radius: 6px; color: var(--primary);
+    font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  #profitChart { width: 100%; height: 220px; }
+
+  /* Forecast */
+  .forecast-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem; margin-top: 3rem; }
+  .forecast-card { padding: 1.25rem; text-align: center; }
+  .forecast-date { font-size: 0.65rem; color: #64748b; text-transform: uppercase; font-weight: 700; margin-bottom: 0.75rem; }
+  .forecast-icon { font-size: 1.5rem; margin-bottom: 0.5rem; }
+  .forecast-temp { font-family: var(--font-head); font-size: 1.3rem; font-weight: 800; }
+  .forecast-cond { font-size: 0.65rem; color: #64748b; text-transform: uppercase; margin-top: 0.25rem; }
+
+  /* ─── VOICE AI ─── */
+  #voice {
+    background: radial-gradient(ellipse at center, rgba(0,255,136,0.04) 0%, transparent 70%);
+  }
+  .voice-card {
+    max-width: 760px; margin: 0 auto;
+    padding: 4rem 3rem; text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .voice-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 50% 100%, rgba(0,255,136,0.06), transparent 70%);
+    pointer-events: none;
+  }
+  .voice-title { font-family: var(--font-head); font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; line-height: 1; margin-bottom: 1rem; }
+  .voice-sub { color: #64748b; font-size: 0.9rem; max-width: 400px; margin: 0 auto 2.5rem; line-height: 1.7; }
+  .mic-wrapper { position: relative; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 2rem; }
+  .mic-ring {
+    position: absolute; width: 120px; height: 120px;
+    border-radius: 50%; border: 1px solid rgba(0,255,136,0.2);
+    animation: ringPulse 2s ease infinite; opacity: 0;
+  }
+  .mic-ring:nth-child(2) { width: 150px; height: 150px; animation-delay: 0.5s; }
+  .mic-ring.active { opacity: 1; }
+  .mic-btn {
+    width: 80px; height: 80px; border-radius: 50%;
+    background: var(--primary); border: none; cursor: none;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.3s; position: relative; z-index: 1;
+    box-shadow: 0 0 0 0 rgba(0,255,136,0.4);
+  }
+  .mic-btn:hover { transform: scale(1.1); box-shadow: var(--glow); }
+  .mic-btn.listening { background: #ef4444; box-shadow: 0 0 30px rgba(239,68,68,0.4); }
+  .mic-btn svg { width: 28px; height: 28px; color: var(--secondary); }
+  .voice-output { max-width: 600px; margin: 0 auto; text-align: left; }
+  .transcript-box {
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    border-radius: 14px; padding: 1rem 1.25rem; margin-bottom: 1rem;
+    display: none;
+  }
+  .transcript-box.show { display: block; }
+  .box-label { font-size: 0.65rem; color: var(--primary); font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.35rem; }
+  .transcript-text { font-size: 0.9rem; color: #e2e8f0; }
+  .response-box {
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    border-left: 3px solid var(--primary);
+    border-radius: 14px; padding: 1.25rem; display: none;
+  }
+  .response-box.show { display: block; }
+  .response-text { font-size: 0.875rem; color: #94a3b8; line-height: 1.8; }
+  .voice-hint {
+    margin-top: 1.5rem; font-size: 0.75rem; color: var(--primary);
+    font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+    animation: blink 1.5s ease infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* ─── MODAL ─── */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.85); backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center; padding: 1.5rem;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: #0f172a; border: 1px solid var(--border);
+    border-radius: 24px; padding: 2.5rem;
+    max-width: 600px; width: 100%;
+    max-height: 80vh; overflow-y: auto;
+    position: relative; animation: scaleIn 0.25s ease;
+  }
+  @keyframes scaleIn { from{opacity:0;transform:scale(0.92)} to{opacity:1;transform:scale(1)} }
+  .modal-close {
+    position: absolute; top: 1.25rem; right: 1.25rem;
+    width: 36px; height: 36px; border-radius: 50%;
+    background: rgba(255,255,255,0.06); border: none; cursor: none;
+    display: flex; align-items: center; justify-content: center;
+    color: #94a3b8; transition: background 0.2s;
+  }
+  .modal-close:hover { background: rgba(255,255,255,0.12); }
+  .modal-close svg { width: 16px; height: 16px; }
+  .modal-title {
+    font-family: var(--font-head); font-size: 1.5rem; font-weight: 800;
+    margin-bottom: 1.75rem; display: flex; align-items: center; gap: 0.75rem;
+  }
+  .modal-title svg { width: 22px; height: 22px; color: var(--primary); }
+
+  /* form elements */
+  .form-group { margin-bottom: 1rem; }
+  .form-label { display: block; font-size: 0.65rem; color: #64748b; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 0.5rem; }
+  .form-input, .form-select, .form-textarea {
+    width: 100%; background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border); border-radius: 12px;
+    padding: 0.85rem 1rem; color: #e2e8f0;
+    font-family: var(--font-mono); font-size: 0.875rem;
+    outline: none; transition: border-color 0.2s;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--primary); }
+  .form-select { appearance: none; }
+  .form-textarea { height: 80px; resize: none; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .upload-zone {
+    border: 2px dashed rgba(255,255,255,0.12); border-radius: 16px;
+    padding: 3rem 2rem; text-align: center; cursor: none;
+    transition: border-color 0.2s;
+  }
+  .upload-zone:hover { border-color: rgba(0,255,136,0.4); }
+  .upload-zone p { color: #64748b; font-size: 0.85rem; margin-bottom: 1.25rem; }
+
+  /* mandi table */
+  .mandi-header { display: flex; justify-content: space-between; font-size: 0.65rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.12em; padding: 0 1rem 0.75rem; }
+  .mandi-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 1rem; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.05);
+    border-radius: 12px; margin-bottom: 0.5rem;
+  }
+  .mandi-crop { font-weight: 700; font-size: 0.9rem; }
+  .mandi-right { display: flex; gap: 2rem; align-items: center; }
+  .mandi-price { text-align: right; }
+  .mandi-price strong { color: var(--primary); display: block; }
+  .mandi-price span { font-size: 0.7rem; color: #64748b; }
+  .mandi-change { font-size: 0.8rem; font-weight: 700; width: 56px; text-align: right; }
+  .up { color: #4ade80; }
+  .down { color: #f87171; }
+
+  /* result cards */
+  .result-card {
+    padding: 1.5rem; background: rgba(0,255,136,0.06);
+    border: 1px solid rgba(0,255,136,0.18); border-radius: 14px; margin-bottom: 1.5rem;
+  }
+  .result-card h4 { font-family: var(--font-head); font-size: 1.2rem; color: var(--primary); margin-bottom: 0.35rem; }
+  .result-meta { font-size: 0.75rem; color: #64748b; margin-bottom: 1rem; }
+  .result-section-label { font-size: 0.65rem; color: var(--primary); font-weight: 700; text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 0.35rem; }
+  .result-section-text { font-size: 0.875rem; color: #94a3b8; line-height: 1.7; margin-bottom: 1rem; }
+  .crop-card {
+    padding: 1rem 1.25rem; border-left: 3px solid var(--primary);
+    background: rgba(255,255,255,0.04); border-radius: 0 12px 12px 0;
+    margin-bottom: 0.75rem;
+  }
+  .crop-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem; }
+  .crop-name { font-family: var(--font-head); font-size: 1rem; font-weight: 700; }
+  .crop-profit { color: var(--primary); font-weight: 700; font-size: 0.85rem; }
+  .crop-reason { font-size: 0.8rem; color: #64748b; }
+  .tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .tool-card {
+    padding: 1.25rem; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08); border-radius: 14px;
+    display: flex; flex-direction: column;
+  }
+  .tool-head { display: flex; justify-content: space-between; margin-bottom: 0.5rem; }
+  .tool-name { font-weight: 700; font-size: 0.95rem; }
+  .tool-price { color: var(--primary); font-weight: 700; font-size: 0.85rem; }
+  .tool-desc { font-size: 0.8rem; color: #64748b; flex: 1; margin-bottom: 1rem; line-height: 1.6; }
+  .tool-footer { display: flex; justify-content: space-between; align-items: center; padding-top: 0.75rem; border-top: 1px solid rgba(255,255,255,0.06); }
+  .tool-location { font-size: 0.75rem; color: #64748b; display: flex; align-items: center; gap: 0.3rem; }
+  .tool-location svg { width: 12px; height: 12px; }
+  .tool-contact {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: var(--primary); display: flex; align-items: center; justify-content: center;
+    color: var(--secondary); text-decoration: none;
+    transition: transform 0.2s;
+  }
+  .tool-contact:hover { transform: scale(1.1); }
+  .tool-contact svg { width: 14px; height: 14px; }
+  .loading-spinner { display: flex; justify-content: center; padding: 3rem; }
+  .spinner {
+    width: 36px; height: 36px; border: 3px solid rgba(0,255,136,0.2);
+    border-top-color: var(--primary); border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ─── FOOTER ─── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 3rem 2rem; text-align: center;
+    position: relative; z-index: 1;
+  }
+  .footer-inner {
+    max-width: 1200px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem;
+  }
+  .footer-links { display: flex; gap: 2rem; }
+  .footer-links a { color: #64748b; text-decoration: none; font-size: 0.8rem; transition: color 0.2s; }
+  .footer-links a:hover { color: var(--primary); }
+  .footer-copy { color: #334155; font-size: 0.75rem; }
+
+  /* ─── ANIMATIONS ─── */
+  @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes ringPulse { 0%{transform:scale(1);opacity:0.8} 100%{transform:scale(1.5);opacity:0} }
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.7s ease, transform 0.7s ease; }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 900px) {
+    .nav-links { display: none; }
+    .dashboard-grid { grid-template-columns: 1fr; }
+    .dash-main { grid-column: 1; }
+    .dash-side { grid-column: 1; }
+    .forecast-grid { grid-template-columns: repeat(3, 1fr); }
+    .tool-grid { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .voice-card { padding: 2.5rem 1.5rem; }
+    .forecast-grid { grid-template-columns: 1fr 1fr; }
+    .features-grid { grid-template-columns: 1fr; }
+    nav { padding: 0.75rem 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Cursor -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- BG Canvas -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- ─── NAV ─── -->
+<nav>
+  <div class="nav-inner">
+    <a class="logo" href="#hero">
+      <div class="logo-icon">K</div>
+      KISAN AI
+    </a>
+    <ul class="nav-links">
+      <li><a href="#hero">Home</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#dashboard">Dashboard</a></li>
+      <li><a href="#voice">AI Assistant</a></li>
+    </ul>
+    <button class="nav-cta" onclick="document.getElementById('voice').scrollIntoView({behavior:'smooth'})">Try AI</button>
+  </div>
+</nav>
+
+<!-- ─── HERO ─── -->
+<section id="hero">
+  <div class="container">
+    <span class="hero-badge">🌱 The Future of Agriculture</span>
+    <h1 class="hero-title">SMART FARMING<br><span class="accent">STARTS HERE</span></h1>
+    <p class="hero-sub">Empowering farmers with AI-driven insights, real-time data, and futuristic tools to maximize yield and sustainability.</p>
+    <div class="hero-btns">
+      <button class="btn-primary" onclick="openModal('doctor')">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:18px;height:18px"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 3.75H6A2.25 2.25 0 003.75 6v1.5M16.5 3.75H18A2.25 2.25 0 0120.25 6v1.5m0 9V18A2.25 2.25 0 0118 20.25h-1.5m-9 0H6A2.25 2.25 0 013.75 18v-1.5M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        Scan Crop
+      </button>
+      <button class="btn-outline" onclick="openModal('mandi')">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:18px;height:18px"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941"/></svg>
+        Check Prices
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ─── FEATURES ─── -->
+<section id="features">
+  <div class="container">
+    <div class="section-head reveal">
+      <span class="section-tag">Core Capabilities</span>
+      <h2 class="section-title">AI-POWERED<br><span class="accent">FARM TOOLS</span></h2>
+      <p class="section-sub">Harnessing advanced AI to solve real-world agricultural challenges.</p>
+    </div>
+    <div class="features-grid">
+      <div class="glass-card feature-card fc-doctor reveal" onclick="openModal('doctor')">
+        <div class="feature-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m6.75 12H9m1.5-12H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+        </div>
+        <h3>Plant Doctor AI</h3>
+        <p>Upload crop images to detect diseases instantly with 99% accuracy using advanced vision AI.</p>
+        <div class="feature-cta">Open Tool <span>→</span></div>
+      </div>
+      <div class="glass-card feature-card fc-planner reveal" onclick="openModal('planner')">
+        <div class="feature-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/></svg>
+        </div>
+        <h3>Smart Crop Planner</h3>
+        <p>Get profitable crop suggestions based on your location, weather, and soil type data.</p>
+        <div class="feature-cta">Open Tool <span>→</span></div>
+      </div>
+      <div class="glass-card feature-card fc-mandi reveal" onclick="openModal('mandi')">
+        <div class="feature-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/></svg>
+        </div>
+        <h3>Live Mandi Prices</h3>
+        <p>Real-time crop prices from markets across India, updated every 30 seconds.</p>
+        <div class="feature-cta">Open Tool <span>→</span></div>
+      </div>
+      <div class="glass-card feature-card fc-rental reveal" onclick="openModal('rental')">
+        <div class="feature-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12"/></svg>
+        </div>
+        <h3>Rent Farming Tools</h3>
+        <p>Find and rent modern farming equipment from nearby providers in your area.</p>
+        <div class="feature-cta">Open Tool <span>→</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── DASHBOARD ─── -->
+<section id="dashboard">
+  <div class="container">
+    <div class="section-head reveal">
+      <span class="section-tag">Farm Analytics</span>
+      <h2 class="section-title">REAL-TIME<br><span class="accent">MONITORING</span></h2>
+      <p class="section-sub">Live tracking of your agricultural performance and market conditions.</p>
+    </div>
+    <div class="dashboard-grid reveal">
+      <div class="glass-card dash-main">
+        <div class="chart-header">
+          <h3>Profit Projection</h3>
+          <div class="chart-tags">
+            <span class="chip">Wheat</span>
+            <span class="chip">Rice</span>
+          </div>
+        </div>
+        <canvas id="profitChart"></canvas>
+      </div>
+      <div class="dash-side">
+        <div class="glass-card stat-card">
+          <div>
+            <p class="stat-label">Total Yield</p>
+            <p class="stat-value">1,284 <span>kg</span></p>
+          </div>
+          <div class="stat-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941"/></svg>
+          </div>
+        </div>
+        <div class="glass-card weather-card">
+          <div class="weather-title">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z"/></svg>
+            Current Weather
+          </div>
+          <div class="weather-grid">
+            <div class="weather-item">
+              <div class="wlabel">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.362 5.214A8.252 8.252 0 0112 21 8.25 8.25 0 016.038 7.048 8.287 8.287 0 009 9.6a8.983 8.983 0 013.361-6.867 8.21 8.21 0 003 2.48z"/></svg>
+                Temp
+              </div>
+              <div class="wval">28°C</div>
+            </div>
+            <div class="weather-item">
+              <div class="wlabel">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"/></svg>
+                Humidity
+              </div>
+              <div class="wval">65%</div>
+            </div>
+            <div class="weather-item" style="grid-column:1/3">
+              <div class="wlabel">Condition</div>
+              <div class="wval" style="font-size:0.875rem">Partly Cloudy</div>
+            </div>
+          </div>
+          <div class="ai-rec">
+            <div class="rec-label">AI Recommendation</div>
+            <p>Conditions are perfect for <span>Wheat</span>. Expect high yield this season.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Forecast -->
+    <h3 style="font-family:var(--font-head);font-size:1.4rem;font-weight:800;margin-top:4rem;margin-bottom:1.5rem;display:flex;align-items:center;gap:0.75rem;" class="reveal">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:22px;height:22px;color:var(--primary)"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/></svg>
+      5-Day Forecast
+    </h3>
+    <div class="forecast-grid reveal" id="forecast-grid"></div>
+  </div>
+</section>
+
+<!-- ─── VOICE AI ─── -->
+<section id="voice">
+  <div class="container">
+    <div class="glass-card voice-card reveal">
+      <span class="hero-badge" style="margin-bottom:1rem">✦ AI Voice Assistant</span>
+      <h2 class="voice-title">TALK TO YOUR<br><span style="color:var(--primary);font-style:italic">FARMING ASSISTANT</span></h2>
+      <p class="voice-sub">Ask about crop health, market prices, or weather updates using just your voice.</p>
+      <div class="mic-wrapper">
+        <div class="mic-ring" id="ring1"></div>
+        <div class="mic-ring" id="ring2"></div>
+        <button class="mic-btn" id="micBtn" onclick="toggleMic()">
+          <svg id="micIcon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/></svg>
+        </button>
+      </div>
+      <div class="voice-output">
+        <div class="transcript-box" id="transcriptBox">
+          <div class="box-label">You said:</div>
+          <div class="transcript-text" id="transcriptText"></div>
+        </div>
+        <div id="aiThinking" style="display:none;text-align:center;color:var(--primary);font-size:0.75rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:1rem;">
+          <div class="loading-spinner" style="padding:1rem"><div class="spinner"></div></div>
+          AI is thinking...
+        </div>
+        <div class="response-box" id="responseBox">
+          <div class="box-label" style="margin-bottom:0.5rem">Kisan AI:</div>
+          <div class="response-text" id="responseText"></div>
+        </div>
+      </div>
+      <div class="voice-hint" id="voiceHint">Tap to start conversation</div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── FOOTER ─── -->
+<footer>
+  <div class="footer-inner">
+    <a class="logo" href="#hero">
+      <div class="logo-icon">K</div>
+      KISAN AI
+    </a>
+    <span class="footer-copy">© 2026 Kisan AI. Empowering the roots of our nation.</span>
+    <div class="footer-links">
+      <a href="#">Privacy</a>
+      <a href="#">Terms</a>
+      <a href="#">Contact</a>
+    </div>
+  </div>
+</footer>
+
+<!-- ─── MODALS ─── -->
+<div class="modal-overlay" id="modal-doctor">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('doctor')">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+    </button>
+    <div class="modal-title">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m6.75 12H9m1.5-12H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+      Plant Doctor AI
+    </div>
+    <div id="doctor-upload">
+      <div class="upload-zone" onclick="document.getElementById('imgInput').click()">
+        <div style="font-size:3rem;margin-bottom:1rem">📸</div>
+        <p>Upload a clear photo of the affected crop area</p>
+        <button class="btn-primary" style="margin:0 auto">Select Image</button>
+        <input type="file" id="imgInput" accept="image/*" style="display:none" onchange="analyzeImage(this)">
+      </div>
+    </div>
+    <div id="doctor-result" style="display:none"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-planner">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('planner')">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+    </button>
+    <div class="modal-title">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/></svg>
+      Smart Crop Planner
+    </div>
+    <div id="planner-form">
+      <div class="form-group">
+        <label class="form-label">City Name</label>
+        <input class="form-input" id="plannerCity" placeholder="e.g. Delhi, Mumbai" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Soil Type</label>
+        <select class="form-select" id="plannerSoil" style="background:#0f172a">
+          <option value="Alluvial">Alluvial Soil</option>
+          <option value="Black">Black Soil</option>
+          <option value="Red">Red Soil</option>
+          <option value="Laterite">Laterite Soil</option>
+          <option value="Desert">Desert Soil</option>
+        </select>
+      </div>
+      <button class="btn-primary" style="width:100%;justify-content:center" onclick="getCropSuggestions()">Get Recommendations</button>
+    </div>
+    <div id="planner-result" style="display:none;margin-top:1.5rem"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-mandi">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('mandi')">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+    </button>
+    <div class="modal-title">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/></svg>
+      Live Mandi Prices
+    </div>
+    <div class="mandi-header">
+      <span>Crop</span>
+      <div style="display:flex;gap:3.5rem"><span>Price</span><span>Change</span></div>
+    </div>
+    <div id="mandi-list"></div>
+    <p style="font-size:0.7rem;color:#475569;text-align:center;margin-top:1.25rem;font-style:italic">Updated every 30 seconds. Source: AGMARKNET</p>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-rental">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('rental')">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+    </button>
+    <div class="modal-title">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12"/></svg>
+      Rent Farming Tools
+    </div>
+    <div id="rental-list" class="tool-grid"></div>
+  </div>
+</div>
+
+<script>
+// ─── CURSOR ───
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; cursor.style.left = mx+'px'; cursor.style.top = my+'px'; });
+function animRing() { rx += (mx-rx)*0.12; ry += (my-ry)*0.12; ring.style.left=rx+'px'; ring.style.top=ry+'px'; requestAnimationFrame(animRing); }
+animRing();
+
+// ─── CANVAS PARTICLES ───
+(function() {
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [];
+  function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+  resize(); window.addEventListener('resize', resize);
+  for(let i=0;i<80;i++) particles.push({
+    x: Math.random()*1000, y: Math.random()*1000,
+    vx: (Math.random()-.5)*0.3, vy: (Math.random()-.5)*0.3,
+    r: Math.random()*1.5+0.5, a: Math.random()
+  });
+  function draw() {
+    ctx.clearRect(0,0,W,H);
+    particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      if(p.x<0)p.x=W; if(p.x>W)p.x=0;
+      if(p.y<0)p.y=H; if(p.y>H)p.y=0;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(0,255,136,${p.a*0.4})`;
+      ctx.fill();
+    });
+    // Grid lines subtle
+    ctx.strokeStyle = 'rgba(0,255,136,0.03)';
+    ctx.lineWidth = 1;
+    const gs = 80;
+    for(let x=0;x<W;x+=gs){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+    for(let y=0;y<H;y+=gs){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ─── SCROLL REVEAL ───
+const revealEls = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if(e.isIntersecting) { e.target.classList.add('visible'); } });
+}, { threshold: 0.1 });
+revealEls.forEach(el => observer.observe(el));
+
+// ─── CHART ───
+(function() {
+  const canvas = document.getElementById('profitChart');
+  const ctx = canvas.getContext('2d');
+  const data = [4000, 3000, 5000, 4500, 6000, 5500];
+  const labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
+  function draw() {
+    const W = canvas.offsetWidth; const H = 220;
+    canvas.width = W; canvas.height = H;
+    const pad = { top:16, right:16, bottom:32, left:48 };
+    const cw = W - pad.left - pad.right;
+    const ch = H - pad.top - pad.bottom;
+    const max = Math.max(...data) * 1.1;
+    const min = Math.min(...data) * 0.9;
+    const range = max - min;
+    function xPos(i) { return pad.left + (i/(data.length-1))*cw; }
+    function yPos(v) { return pad.top + ch - ((v-min)/range)*ch; }
+    ctx.clearRect(0,0,W,H);
+    // Grid
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 1;
+    for(let i=0;i<=4;i++) {
+      const y = pad.top + (ch/4)*i;
+      ctx.beginPath(); ctx.moveTo(pad.left,y); ctx.lineTo(W-pad.right,y); ctx.stroke();
+      const val = Math.round(max - (range/4)*i);
+      ctx.fillStyle = '#475569'; ctx.font = '10px Space Mono'; ctx.textAlign='right';
+      ctx.fillText('₹'+val, pad.left-6, y+3);
+    }
+    // Area
+    const grad = ctx.createLinearGradient(0,pad.top,0,H-pad.bottom);
+    grad.addColorStop(0, 'rgba(0,255,136,0.25)');
+    grad.addColorStop(1, 'rgba(0,255,136,0)');
+    ctx.beginPath();
+    ctx.moveTo(xPos(0), yPos(data[0]));
+    data.forEach((v,i) => { if(i===0)return; ctx.lineTo(xPos(i), yPos(v)); });
+    ctx.lineTo(xPos(data.length-1), H-pad.bottom);
+    ctx.lineTo(xPos(0), H-pad.bottom);
+    ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
+    // Line
+    ctx.beginPath(); ctx.moveTo(xPos(0), yPos(data[0]));
+    data.forEach((v,i) => { if(i===0)return; ctx.lineTo(xPos(i), yPos(v)); });
+    ctx.strokeStyle='#00ff88'; ctx.lineWidth=2.5; ctx.lineJoin='round';
+    ctx.shadowColor='rgba(0,255,136,0.5)'; ctx.shadowBlur=8;
+    ctx.stroke(); ctx.shadowBlur=0;
+    // Dots
+    data.forEach((v,i) => {
+      ctx.beginPath(); ctx.arc(xPos(i), yPos(v), 4, 0, Math.PI*2);
+      ctx.fillStyle='#00ff88'; ctx.fill();
+    });
+    // X labels
+    ctx.fillStyle='#475569'; ctx.font='10px Space Mono'; ctx.textAlign='center';
+    labels.forEach((l,i) => ctx.fillText(l, xPos(i), H-8));
+  }
+  draw(); window.addEventListener('resize', draw);
+})();
+
+// ─── FORECAST ───
+const forecasts = [
+  { date: 'Mar 25', temp: 29, cond: 'Sunny', icon: '☀️' },
+  { date: 'Mar 26', temp: 30, cond: 'Cloudy', icon: '⛅' },
+  { date: 'Mar 27', temp: 27, cond: 'Rain', icon: '🌧️' },
+  { date: 'Mar 28', temp: 26, cond: 'Partly Cloudy', icon: '🌤️' },
+  { date: 'Mar 29', temp: 28, cond: 'Sunny', icon: '☀️' },
+];
+document.getElementById('forecast-grid').innerHTML = forecasts.map(f => `
+  <div class="glass-card forecast-card">
+    <div class="forecast-date">${f.date}</div>
+    <div class="forecast-icon">${f.icon}</div>
+    <div class="forecast-temp">${f.temp}°C</div>
+    <div class="forecast-cond">${f.cond}</div>
+  </div>`).join('');
+
+// ─── MODALS ───
+function openModal(id) {
+  document.getElementById('modal-'+id).classList.add('open');
+  document.body.style.overflow = 'hidden';
+  if(id === 'mandi') renderMandi();
+  if(id === 'rental') renderRental();
+}
+function closeModal(id) {
+  document.getElementById('modal-'+id).classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if(e.target === m) { m.classList.remove('open'); document.body.style.overflow=''; } });
+});
+document.addEventListener('keydown', e => { if(e.key==='Escape') { document.querySelectorAll('.modal-overlay.open').forEach(m=>{ m.classList.remove('open'); document.body.style.overflow=''; }); } });
+
+// ─── MANDI ───
+const mandiData = [
+  { crop: 'Wheat', price: '₹2,125', unit: 'per Quintal', change: '+₹15', up: true },
+  { crop: 'Rice (Basmati)', price: '₹4,500', unit: 'per Quintal', change: '-₹50', up: false },
+  { crop: 'Potato', price: '₹1,200', unit: 'per Quintal', change: '+₹20', up: true },
+  { crop: 'Onion', price: '₹1,800', unit: 'per Quintal', change: '+₹100', up: true },
+  { crop: 'Cotton', price: '₹7,200', unit: 'per Quintal', change: '-₹10', up: false },
+  { crop: 'Soybean', price: '₹5,400', unit: 'per Quintal', change: '+₹30', up: true },
+];
+function renderMandi() {
+  document.getElementById('mandi-list').innerHTML = mandiData.map(m => `
+    <div class="mandi-row">
+      <span class="mandi-crop">${m.crop}</span>
+      <div class="mandi-right">
+        <div class="mandi-price"><strong>${m.price}</strong><span>${m.unit}</span></div>
+        <span class="mandi-change ${m.up?'up':'down'}">${m.change}</span>
+      </div>
+    </div>`).join('');
+}
+
+// ─── RENTAL ───
+const tools = [
+  { name: 'Mini Tractor', price: '₹1,500', desc: 'Compact 20HP tractor suitable for small farms. Includes basic implements.', loc: 'Delhi NCR', contact: 'mailto:farmer1@example.com' },
+  { name: 'Rotavator', price: '₹800', desc: 'Heavy duty rotavator for soil preparation. Well maintained, 6ft width.', loc: 'Haryana', contact: 'mailto:farmer2@example.com' },
+  { name: 'Sprinkler Set', price: '₹300', desc: 'Complete sprinkler irrigation set for 1 acre coverage.', loc: 'Punjab', contact: 'mailto:farmer3@example.com' },
+  { name: 'Harvester', price: '₹3,500', desc: 'Combined harvester for wheat and rice. Experienced operator included.', loc: 'UP', contact: 'mailto:farmer4@example.com' },
+];
+function renderRental() {
+  document.getElementById('rental-list').innerHTML = tools.map(t => `
+    <div class="tool-card">
+      <div class="tool-head">
+        <span class="tool-name">${t.name}</span>
+        <span class="tool-price">${t.price}/day</span>
+      </div>
+      <p class="tool-desc">${t.desc}</p>
+      <div class="tool-footer">
+        <span class="tool-location">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/></svg>
+          ${t.loc}
+        </span>
+        <a href="${t.contact}" class="tool-contact">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z"/></svg>
+        </a>
+      </div>
+    </div>`).join('');
+}
+
+// ─── CROP PLANNER ───
+function getCropSuggestions() {
+  const city = document.getElementById('plannerCity').value.trim();
+  const soil = document.getElementById('plannerSoil').value;
+  if(!city) return;
+  // Mock: temp=28, humidity=65 based on city
+  const temp = 25 + Math.random()*10|0;
+  const humidity = 50 + Math.random()*30|0;
+  const recs = suggestCrops(temp, humidity, soil);
+  const weather = { temp, humidity, condition: 'Partly Cloudy', rainfall: '2mm' };
+  document.getElementById('planner-form').style.display = 'none';
+  document.getElementById('planner-result').style.display = 'block';
+  document.getElementById('planner-result').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
+      <div class="weather-item"><div class="wlabel">Temperature</div><div class="wval">${weather.temp}°C</div></div>
+      <div class="weather-item"><div class="wlabel">Humidity</div><div class="wval">${weather.humidity}%</div></div>
+    </div>
+    <div class="ai-rec" style="margin-bottom:1.25rem"><div class="rec-label">Condition</div><p>${weather.condition} · Rain: ${weather.rainfall}</p></div>
+    ${recs.map(c=>`<div class="crop-card"><div class="crop-card-head"><span class="crop-name">${c.name}</span><span class="crop-profit">${c.profit}</span></div><p class="crop-reason">${c.reason}</p></div>`).join('')}
+    <button onclick="document.getElementById('planner-form').style.display='block';document.getElementById('planner-result').style.display='none';document.getElementById('plannerCity').value=''" style="font-size:0.75rem;color:#64748b;background:none;border:none;cursor:none;margin-top:1rem;font-family:var(--font-mono)">Try another city</button>
+  `;
+}
+function suggestCrops(temp, humidity, soil) {
+  const recs = [];
+  if(temp > 28) { recs.push({name:'Bajra',profit:'₹25,000/acre',reason:`Heat-tolerant. Great for ${soil} soil.`}); recs.push({name:'Maize',profit:'₹30,000/acre',reason:`Warm climate crop. Suits ${soil} well.`}); }
+  if(temp >= 20 && temp <= 30) { recs.push({name:'Wheat',profit:'₹35,000/acre',reason:`Optimal temp range. Perfect for ${soil} soil.`}); }
+  if(humidity > 65) { recs.push({name:'Rice',profit:'₹45,000/acre',reason:`High humidity ideal for paddy on ${soil}.`}); }
+  if(humidity < 50) { recs.push({name:'Pulses',profit:'₹28,000/acre',reason:`Dry weather prevents fungal disease in ${soil}.`}); }
+  if(recs.length < 3) { recs.push({name:'Soybean',profit:'₹42,000/acre',reason:`Versatile for ${soil} in moderate climate.`}); recs.push({name:'Groundnut',profit:'₹48,000/acre',reason:`Well-drained ${soil} is excellent.`}); }
+  return recs.slice(0,3);
+}
+
+// ─── IMAGE ANALYSIS (mock) ───
+function analyzeImage(input) {
+  const file = input.files[0]; if(!file) return;
+  document.getElementById('doctor-upload').innerHTML = '<div class="loading-spinner"><div class="spinner"></div></div>';
+  setTimeout(() => {
+    const results = [
+      { disease: 'Leaf Blight', confidence: 92, cause: 'Fungal infection caused by Helminthosporium oryzae. Spreads in humid conditions.', treatment: 'Apply Mancozeb 75 WP at 2.5kg/ha. Remove infected leaves. Improve field drainage.' },
+      { disease: 'Healthy Crop', confidence: 98, cause: 'No disease detected. Crop appears in excellent condition.', treatment: 'Continue regular irrigation and fertilization schedule.' },
+      { disease: 'Powdery Mildew', confidence: 87, cause: 'Caused by Erysiphe graminis. Common in dry weather with high humidity.', treatment: 'Spray Propiconazole 25 EC. Ensure proper air circulation between plants.' },
+    ];
+    const r = results[Math.floor(Math.random()*results.length)];
+    document.getElementById('doctor-upload').style.display='none';
+    document.getElementById('doctor-result').style.display='block';
+    document.getElementById('doctor-result').innerHTML = `
+      <div class="result-card">
+        <h4>${r.disease}</h4>
+        <p class="result-meta">Confidence: ${r.confidence}%</p>
+        <div class="result-section-label">Cause</div>
+        <div class="result-section-text">${r.cause}</div>
+        <div class="result-section-label">Treatment</div>
+        <div class="result-section-text" style="margin-bottom:0">${r.treatment}</div>
+      </div>
+      <button onclick="document.getElementById('doctor-upload').style.display='block';document.getElementById('doctor-upload').innerHTML='<div class=upload-zone onclick=document.getElementById(imgInput).click()><div style=font-size:3rem;margin-bottom:1rem>📸</div><p>Upload a clear photo of the affected crop area</p><button class=btn-primary style=margin:0 auto>Select Image</button><input type=file id=imgInput accept=image/* style=display:none onchange=analyzeImage(this)></div>';document.getElementById('doctor-result').style.display='none'" style="font-size:0.75rem;color:#64748b;background:none;border:none;cursor:none;font-family:var(--font-mono)">Analyze another image →</button>
+    `;
+  }, 1800);
+}
+
+// ─── VOICE AI ───
+let isListening = false;
+let recognition = null;
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+if(SpeechRecognition) {
+  recognition = new SpeechRecognition();
+  recognition.continuous = false; recognition.interimResults = false; recognition.lang='en-US';
+  recognition.onresult = e => {
+    const text = e.results[0][0].transcript;
+    document.getElementById('transcriptText').textContent = text;
+    document.getElementById('transcriptBox').classList.add('show');
+    getAIResponse(text);
+  };
+  recognition.onend = () => { setListening(false); };
+}
+
+function toggleMic() {
+  if(!recognition) { alert('Speech recognition not supported in your browser. Try Chrome.'); return; }
+  if(isListening) { recognition.stop(); setListening(false); }
+  else { document.getElementById('transcriptBox').classList.remove('show'); document.getElementById('responseBox').classList.remove('show'); recognition.start(); setListening(true); }
+}
+
+function setListening(v) {
+  isListening = v;
+  const btn = document.getElementById('micBtn');
+  const hint = document.getElementById('voiceHint');
+  const r1 = document.getElementById('ring1'); const r2 = document.getElementById('ring2');
+  if(v) {
+    btn.classList.add('listening');
+    btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:28px;height:28px;color:white"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>';
+    hint.textContent = 'Listening...';
+    r1.classList.add('active'); r2.classList.add('active');
+  } else {
+    btn.classList.remove('listening');
+    btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width:28px;height:28px;color:var(--secondary)"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z"/></svg>';
+    hint.textContent = 'Tap to start conversation';
+    r1.classList.remove('active'); r2.classList.remove('active');
+  }
+}
+
+function getAIResponse(query) {
+  document.getElementById('aiThinking').style.display='block';
+  document.getElementById('responseBox').classList.remove('show');
+  // Simulated AI responses
+  const responses = {
+    weather: 'Current conditions in Delhi: 28°C, 65% humidity, partly cloudy. Ideal for wheat cultivation this season.',
+    price: 'Live Mandi prices today: Wheat ₹2,125/quintal (+₹15), Rice ₹4,500/quintal (-₹50), Onion ₹1,800/quintal (+₹100).',
+    disease: 'Common crop diseases this season include Leaf Blight and Powdery Mildew. Upload a photo for precise diagnosis using our Plant Doctor AI.',
+    fertilizer: 'For wheat in alluvial soil, apply NPK 120:60:40 kg/ha. Split nitrogen into 3 doses for better absorption.',
+    default: 'Based on current weather data and market trends, I recommend focusing on wheat and soybean this season. Both show strong profit potential with favorable growing conditions.'
+  };
+  const q = query.toLowerCase();
+  let reply = responses.default;
+  if(q.includes('weather')||q.includes('rain')||q.includes('temp')) reply = responses.weather;
+  else if(q.includes('price')||q.includes('mandi')||q.includes('market')) reply = responses.price;
+  else if(q.includes('disease')||q.includes('pest')||q.includes('sick')) reply = responses.disease;
+  else if(q.includes('fertilizer')||q.includes('nutrient')||q.includes('soil')) reply = responses.fertilizer;
+
+  setTimeout(() => {
+    document.getElementById('aiThinking').style.display='none';
+    document.getElementById('responseText').textContent = reply;
+    document.getElementById('responseBox').classList.add('show');
+  }, 1500);
+}
+</script>
+</body>
+</html>
